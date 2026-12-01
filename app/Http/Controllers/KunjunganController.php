@@ -73,6 +73,72 @@ class KunjunganController extends Controller
         return $pdf->download('laporan-kunjungan-uks-' . now()->format('Y-m-d') . '.pdf');
     }
 
+    public function exportExcel(Request $request)
+    {
+        $search = $request->input('search');
+        $tanggal = $request->input('tanggal');
+
+        $kunjungans = Kunjungan::with(['siswa', 'obat'])
+            ->when($search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('keluhan', 'like', "%{$search}%")
+                        ->orWhereHas('siswa', function ($s) use ($search) {
+                            $s->where('nama', 'like', "%{$search}%")
+                                ->orWhere('kelas', 'like', "%{$search}%")
+                                ->orWhere('jurusan', 'like', "%{$search}%");
+                        })
+                        ->orWhereHas('obat', function ($o) use ($search) {
+                            $o->where('nama_obat', 'like', "%{$search}%")
+                                ->orWhere('kategori', 'like', "%{$search}%");
+                        });
+                });
+            })
+            ->when($tanggal, function ($query, $tanggal) {
+                $query->whereDate('tanggal_kunjungan', $tanggal);
+            })
+            ->latest('tanggal_kunjungan')
+            ->get();
+
+        $fileName = 'laporan-kunjungan-uks-' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($kunjungans) {
+            $handle = fopen('php://output', 'w');
+
+            // UTF-8 BOM agar huruf/simbol rapi di Excel
+            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+            fputcsv($handle, [
+                'No',
+                'Tanggal & Waktu',
+                'Nama Siswa',
+                'Kelas',
+                'Jurusan',
+                'Keluhan',
+                'Obat Diberikan',
+                'Jumlah Obat',
+                'Satuan',
+            ], ';');
+
+            foreach ($kunjungans as $index => $item) {
+                fputcsv($handle, [
+                    $index + 1,
+                    $item->tanggal_kunjungan->format('d/m/Y H:i'),
+                    $item->siswa->nama ?? '-',
+                    $item->siswa->kelas ?? '-',
+                    $item->siswa->jurusan ?? '-',
+                    $item->keluhan,
+                    $item->obat->nama_obat ?? '-',
+                    $item->jumlah_obat,
+                    $item->obat->satuan ?? '-',
+                ], ';');
+            }
+
+            fclose($handle);
+        }, $fileName, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
     public function create()
     {
         $siswas = Siswa::orderBy('nama')->get();

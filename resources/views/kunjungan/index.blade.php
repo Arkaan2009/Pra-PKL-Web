@@ -8,7 +8,10 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h4 class="mb-0 fw-bold">Riwayat Kunjungan UKS</h4>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#exportExcelModal">
+            <i class="bi bi-file-earmark-excel-fill me-1"></i> Export Excel
+        </button>
         <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#exportPdfModal">
             <i class="bi bi-file-earmark-pdf-fill me-1"></i> Export PDF
         </button>
@@ -81,6 +84,42 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
+</div>
+
+<!-- Modal Konfirmasi Export Excel -->
+<div class="modal fade" id="exportExcelModal" tabindex="-1" aria-labelledby="exportExcelModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 16px;">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="exportExcelModalLabel">
+                    <i class="bi bi-file-earmark-excel-fill text-success me-1"></i> Konfirmasi Export Excel
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Apakah kamu yakin ingin mengunduh laporan kunjungan UKS ke format Excel (.csv) sekarang?</p>
+                <div class="p-3 rounded-3 bg-light border small">
+                    <div class="fw-semibold mb-1 text-secondary">Data yang akan diexport:</div>
+                    <div>Jumlah baris tampil: <strong>{{ $kunjungans->count() }} data</strong></div>
+                    @if (!empty($activeTanggal))
+                        <div>Filter tanggal: <strong>{{ \Carbon\Carbon::parse($activeTanggal)->format('d/m/Y') }}</strong></div>
+                    @endif
+                    @if (!empty($activeSearch))
+                        <div>Kata kunci: <strong>"{{ $activeSearch }}"</strong></div>
+                    @endif
+                    @if (empty($activeTanggal) && empty($activeSearch))
+                        <div class="text-muted">Semua data kunjungan (tanpa filter)</div>
+                    @endif
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <a href="{{ route('kunjungan.export-excel', request()->only(['search', 'tanggal'])) }}" class="btn btn-success" onclick="var m = bootstrap.Modal.getInstance(document.getElementById('exportExcelModal')); if (m) m.hide();">
+                    <i class="bi bi-download me-1"></i> Ya, Export Excel
+                </a>
+            </div>
+        </div>
     </div>
 </div>
 
