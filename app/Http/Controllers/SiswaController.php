@@ -10,14 +10,49 @@ class SiswaController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $kelas = $request->input('kelas');
+        $jurusan = $request->input('jurusan');
 
-        $siswas = Siswa::when($search, function ($query, $search) {
-            $query->where('nama', 'like', "%{$search}%")
-                ->orWhere('kelas', 'like', "%{$search}%")
-                ->orWhere('jurusan', 'like', "%{$search}%");
-        })->latest()->get();
+        $kelasList = Siswa::query()
+            ->whereNotNull('kelas')
+            ->where('kelas', '!=', '')
+            ->orderBy('kelas')
+            ->distinct()
+            ->pluck('kelas');
 
-        return view('siswa.index', compact('siswas', 'search'));
+        $jurusanList = Siswa::query()
+            ->whereNotNull('jurusan')
+            ->where('jurusan', '!=', '')
+            ->orderBy('jurusan')
+            ->distinct()
+            ->pluck('jurusan');
+
+        $siswas = Siswa::query()
+            ->when($search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('nama', 'like', "%{$search}%")
+                        ->orWhere('kelas', 'like', "%{$search}%")
+                        ->orWhere('jurusan', 'like', "%{$search}%")
+                        ->orWhere('no_hp', 'like', "%{$search}%");
+                });
+            })
+            ->when($kelas, function ($query, $kelas) {
+                $query->where('kelas', $kelas);
+            })
+            ->when($jurusan, function ($query, $jurusan) {
+                $query->where('jurusan', $jurusan);
+            })
+            ->latest()
+            ->get();
+
+        return view('siswa.index', compact(
+            'siswas',
+            'search',
+            'kelas',
+            'jurusan',
+            'kelasList',
+            'jurusanList'
+        ));
     }
 
     public function create()

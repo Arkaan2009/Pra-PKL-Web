@@ -4,6 +4,11 @@
 
 @section('content')
 @php($isAdmin = auth()->user()?->role === 'admin')
+@php($activeSearch = $search ?? request('search'))
+@php($activeKelas = $kelas ?? request('kelas'))
+@php($activeJurusan = $jurusan ?? request('jurusan'))
+@php($daftarKelas = $kelasList ?? collect())
+@php($daftarJurusan = $jurusanList ?? collect())
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0 fw-bold">Data Siswa</h4>
@@ -14,12 +19,30 @@
 
 <form action="{{ route('siswa.index') }}" method="GET" class="card shadow-sm mb-3">
     <div class="card-body row g-2 align-items-end">
-        <div class="col-md-9">
-            <label class="form-label small text-muted">Cari Nama Siswa, Kelas, atau Jurusan</label>
-            <input type="text" name="search" class="form-control" value="{{ $search ?? request('search') }}" placeholder="Ketik kata kunci...">
+        <div class="col-md-4">
+            <label class="form-label small text-muted">Cari Nama Siswa atau No. HP</label>
+            <input type="text" name="search" class="form-control" value="{{ $activeSearch }}" placeholder="Ketik kata kunci...">
         </div>
-        <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary w-100">Cari</button>
+        <div class="col-md-3">
+            <label class="form-label small text-muted">Filter Kelas</label>
+            <select name="kelas" class="form-select">
+                <option value="">Semua Kelas</option>
+                @foreach ($daftarKelas as $itemKelas)
+                    <option value="{{ $itemKelas }}" @selected($activeKelas === $itemKelas)>{{ $itemKelas }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted">Filter Jurusan</label>
+            <select name="jurusan" class="form-select">
+                <option value="">Semua Jurusan</option>
+                @foreach ($daftarJurusan as $itemJurusan)
+                    <option value="{{ $itemJurusan }}" @selected($activeJurusan === $itemJurusan)>{{ $itemJurusan }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">Filter</button>
             <a href="{{ route('siswa.index') }}" class="btn btn-outline-secondary">Reset</a>
         </div>
     </div>

@@ -4,6 +4,9 @@
 
 @section('content')
 @php($isAdmin = auth()->user()?->role === 'admin')
+@php($activeSearch = $search ?? request('search'))
+@php($activeKategori = $kategori ?? request('kategori'))
+@php($daftarKategori = $kategoriList ?? collect())
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0 fw-bold">Data Obat & P3K</h4>
@@ -14,12 +17,21 @@
 
 <form action="{{ route('obat.index') }}" method="GET" class="card shadow-sm mb-3">
     <div class="card-body row g-2 align-items-end">
-        <div class="col-md-9">
-            <label class="form-label small text-muted">Cari Nama Obat atau Kategori</label>
-            <input type="text" name="search" class="form-control" value="{{ $search ?? request('search') }}" placeholder="Ketik kata kunci...">
+        <div class="col-md-6">
+            <label class="form-label small text-muted">Cari Nama Obat atau Satuan</label>
+            <input type="text" name="search" class="form-control" value="{{ $activeSearch }}" placeholder="Ketik kata kunci...">
         </div>
-        <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary w-100">Cari</button>
+        <div class="col-md-4">
+            <label class="form-label small text-muted">Filter Kategori</label>
+            <select name="kategori" class="form-select">
+                <option value="">Semua Kategori</option>
+                @foreach ($daftarKategori as $itemKategori)
+                    <option value="{{ $itemKategori }}" @selected($activeKategori === $itemKategori)>{{ $itemKategori }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">Filter</button>
             <a href="{{ route('obat.index') }}" class="btn btn-outline-secondary">Reset</a>
         </div>
     </div>

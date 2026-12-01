@@ -11,13 +11,35 @@ class ObatController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $kategori = $request->input('kategori');
 
-        $obats = Obat::when($search, function ($query, $search) {
-            $query->where('nama_obat', 'like', "%{$search}%")
-                ->orWhere('kategori', 'like', "%{$search}%");
-        })->latest()->get();
+        $kategoriList = Obat::query()
+            ->whereNotNull('kategori')
+            ->where('kategori', '!=', '')
+            ->orderBy('kategori')
+            ->distinct()
+            ->pluck('kategori');
 
-        return view('obat.index', compact('obats', 'search'));
+        $obats = Obat::query()
+            ->when($search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('nama_obat', 'like', "%{$search}%")
+                        ->orWhere('kategori', 'like', "%{$search}%")
+                        ->orWhere('satuan', 'like', "%{$search}%");
+                });
+            })
+            ->when($kategori, function ($query, $kategori) {
+                $query->where('kategori', $kategori);
+            })
+            ->latest()
+            ->get();
+
+        return view('obat.index', compact(
+            'obats',
+            'search',
+            'kategori',
+            'kategoriList'
+        ));
     }
 
     public function create()
